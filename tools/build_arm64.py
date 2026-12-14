@@ -4,7 +4,7 @@ import argparse
 import json
 import os
 import pathlib
-import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -40,6 +40,10 @@ def main():
     if not compiler.is_file():
         p.error("devkitA64 compiler not available")
     env = dict(os.environ, DEVKITPRO=str(devkit), DEVKITA64=str(devkit/"devkitA64"))
+    overlay = sdk / 'switch/overlay'
+    if not overlay.is_dir():
+        p.error('Missing Switch FFmpeg overlay in SDK')
+    shutil.copytree(overlay, sdk / 'thirdparty', dirs_exist_ok=True)
     build.mkdir(parents=True, exist_ok=True)
     configure = ["cmake", "-S", str(project), "-B", str(build), "-G", "Ninja",
                  "-DCMAKE_TOOLCHAIN_FILE="+str(toolchain),
@@ -51,11 +55,13 @@ def main():
     result = subprocess.run(["cmake","--build",str(build),"--target","vilgaxnx_recomp",
                              "--parallel",str(a.jobs)], env=env)
     objects = []
-    for path in build.rglob("vilgaxnx_*.cpp.o"):
+    for path in build.rglob("vilgaxnx_*.cpp.*"):
+        if path.suffix not in (".o", ".obj"):
+            continue
         if "vilgaxnx_recomp.dir" in path.parts:
             machine(path)
             objects.append(path)
-    names = {x.name.removesuffix(".o") for x in objects}
+    names = {x.stem for x in objects}
     expected = {s.name for s in sources}
     report = {"expected":len(expected),"verified_arm64":len(names & expected),
               "missing":sorted(expected-names),"build_exit":result.returncode,
