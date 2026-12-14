@@ -36,6 +36,8 @@ def main():
 if(REXGLUE_PLATFORM_SWITCH AND REXGLUE_SWITCH_DEKO3D)
     include(cmake/vilgax_gpu.cmake)
     vilgax_add_gpu(vilgaxnx "${CMAKE_CURRENT_SOURCE_DIR}/src/gpu")
+    rexglue_switch_add_nro(vilgaxnx
+        NAME "Vilgax-NX" AUTHOR "JV" VERSION "0.18.0")
 endif()
 """
     if block not in c:
@@ -49,7 +51,7 @@ endif()
     shutil.copyfile(root / "cmake/vilgax_gpu.cmake", project / "cmake/vilgax_gpu.cmake")
     app.write_text(s)
     cmake.write_text(c)
-    print("GPU adapter wired. Shader resolver still unimplemented; not playable.")
+    print("GPU adapter, runtime translator and NRO packaging wired. Full build and gameplay verification pending.")
 
 if __name__ == "__main__":
     main()
