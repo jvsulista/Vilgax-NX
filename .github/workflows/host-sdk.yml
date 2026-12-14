@@ -1,0 +1,39 @@
+name: ReXGlue NX host compiler
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/host-sdk.yml'
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-18 lld-18 ninja-build cmake pkg-config libvulkan-dev libx11-dev libxcb1-dev libx11-xcb-dev libxrandr-dev libxcursor-dev libxi-dev libxinerama-dev libwayland-dev libxkbcommon-dev libasound2-dev libpulse-dev libudev-dev libgl1-mesa-dev libegl1-mesa-dev libdbus-1-dev libdrm-dev zlib1g-dev libssl-dev
+      - name: Checkout Switch SDK
+        run: |
+          git clone --branch switch --recursive https://github.com/nx-mod/rexglue-sdk-nx.git sdk
+          git -C sdk rev-parse HEAD | tee sdk-revision.txt
+      - name: Configure host compiler
+        run: |
+          cmake -S sdk -B build -G Ninja -DCMAKE_C_COMPILER=clang-18 -DCMAKE_CXX_COMPILER=clang++-18 -DCMAKE_BUILD_TYPE=Release -DREXGLUE_BUILD_TESTS=OFF -DREXGLUE_ENABLE_TRACY=OFF -DCMAKE_INSTALL_PREFIX="$PWD/install"
+      - name: Compile
+        run: cmake --build build --parallel 2
+      - name: Install and check CLI
+        run: |
+          cmake --install build
+          install/bin/rexglue --help
+          install/bin/rexglue init --help
+          install/bin/rexglue codegen --help
+      - name: Archive SDK (no game files)
+        run: tar -czf rexglue-nx-linux.tar.gz install sdk-revision.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rexglue-nx-linux
+          path: rexglue-nx-linux.tar.gz
+          retention-days: 7
