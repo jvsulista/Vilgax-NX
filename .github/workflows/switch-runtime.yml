@@ -55,10 +55,10 @@ jobs:
       - name: Compile ARM64 runtime
         run: |
           cmake --build build-nx --target rexruntime --parallel 2
-          find build-nx -name librexruntime.a -print
+          find sdk/out -name librexruntime.a -print
       - name: Archive runtime
         run: |
-          runtime="$(find build-nx -name librexruntime.a -print -quit)"
+          runtime="$(find sdk/out -name librexruntime.a -print -quit)"
           test -n "$runtime"
           tar -czf switch-runtime.tar.gz "$runtime" sdk-revision.txt
       - uses: actions/upload-artifact@v4
