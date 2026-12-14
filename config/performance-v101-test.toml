@@ -1,0 +1,8 @@
+# V1.0 hardware: stutter when enemies appear and an additional crash.
+# Isolated, reversible performance test; does not change rendering or fix the unknown crash.
+log_level = "warn"
+log_file = "sdmc:/switch/Vilgax-NX/logs/vilgax_boot.log"
+log_async = false
+log_flush_interval = 1
+# Pinned SDK defaults to per-draw GPU profiling every 20 seconds. Disable for normal play.
+nfsmw_dk_perfil_gpu_s = 0
