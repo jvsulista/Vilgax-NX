@@ -32,6 +32,13 @@ def main():
         p.error("Invalid partition range or worker count")
     build, out = a.build.resolve(), a.output.resolve()
     out.mkdir(parents=True, exist_ok=True)
+    sdk_line = next((x for x in (build / 'CMakeCache.txt').read_text().splitlines()
+                     if x.startswith('REXSDK_DIR:PATH=')), '')
+    if not sdk_line:
+        p.error('Missing REXSDK_DIR in CMake cache')
+    compat = Path(sdk_line.split('=', 1)[1]) / 'switch_compat'
+    if not compat.is_dir():
+        p.error('Missing Switch compatibility headers')
 
     def one(i):
         name = f"vilgaxnx_recomp.{i}.cpp"
@@ -56,6 +63,7 @@ def main():
             if x in ("-MD", "-MMD", "-Winvalid-pch"):
                 continue
             args.append("-O1" if x == "-O3" else x)
+        args.extend(['-DSPDLOG_NO_TZ_OFFSET', '-isystem', str(compat)])
         sources = [Path(x) for x in args if x.endswith(name)]
         if len(sources) != 1:
             raise ValueError("Cannot identify generated source")
