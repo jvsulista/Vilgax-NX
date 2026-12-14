@@ -53,3 +53,6 @@
 [functions."0x8254BE08"]
 [functions."0x82480AF0"]
 [functions."0x824813A0"]
+
+# V0.29: fatal indirect call after title assets load, reproduced at 09:12 and 09:18.
+[functions."0x82397F90"]
