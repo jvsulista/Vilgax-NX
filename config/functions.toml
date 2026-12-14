@@ -11,3 +11,6 @@
 [functions."0x821B1A98"]
 [functions."0x821B1C18"]
 [functions."0x821B1C78"]
+
+# Hardware boot logs: indirect comparator missing from static discovery.
+[functions."0x82676998"]
