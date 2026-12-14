@@ -14,16 +14,26 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang-18 lld-18 ninja-build cmake pkg-config libvulkan-dev libx11-dev libxcb1-dev libx11-xcb-dev libxrandr-dev libxcursor-dev libxi-dev libxinerama-dev libwayland-dev libxkbcommon-dev libasound2-dev libpulse-dev libudev-dev libgl1-mesa-dev libegl1-mesa-dev libdbus-1-dev libdrm-dev zlib1g-dev libssl-dev libxss-dev libxtst-dev libxfixes-dev libxrender-dev libxext-dev libxxf86vm-dev libdecor-0-dev libpipewire-0.3-dev libjack-jackd2-dev libsndio-dev libibus-1.0-dev libusb-1.0-0-dev
+          sudo apt-get install -y clang-18 lld-18 ninja-build cmake ccache pkg-config libvulkan-dev libx11-dev libxcb1-dev libx11-xcb-dev libxrandr-dev libxcursor-dev libxi-dev libxinerama-dev libwayland-dev libxkbcommon-dev libasound2-dev libpulse-dev libudev-dev libgl1-mesa-dev libegl1-mesa-dev libdbus-1-dev libdrm-dev zlib1g-dev libssl-dev libxss-dev libxtst-dev libxfixes-dev libxrender-dev libxext-dev libxxf86vm-dev libdecor-0-dev libpipewire-0.3-dev libjack-jackd2-dev libsndio-dev libibus-1.0-dev libusb-1.0-0-dev
       - name: Checkout Switch SDK
         run: |
           git clone --branch switch --recursive https://github.com/nx-mod/rexglue-sdk-nx.git sdk
           git -C sdk rev-parse HEAD | tee sdk-revision.txt
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: rexglue-host-v2-${{ runner.os }}-${{ github.sha }}
+          restore-keys: |
+            rexglue-host-v2-${{ runner.os }}-
       - name: Configure host compiler
         run: |
-          cmake -S sdk -B build -G Ninja -DCMAKE_C_COMPILER=clang-18 -DCMAKE_CXX_COMPILER=clang++-18 -DCMAKE_BUILD_TYPE=Release -DREXGLUE_BUILD_TESTS=OFF -DREXGLUE_ENABLE_TRACY=OFF -DCMAKE_INSTALL_PREFIX="$PWD/install"
+          cmake -S sdk -B build -G Ninja -DCMAKE_C_COMPILER=clang-18 -DCMAKE_CXX_COMPILER=clang++-18 -DCMAKE_C_FLAGS=-march=x86-64-v2 -DCMAKE_CXX_FLAGS=-march=x86-64-v2 -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache -DCMAKE_BUILD_TYPE=Release -DREXGLUE_BUILD_TESTS=OFF -DREXGLUE_ENABLE_TRACY=OFF -DCMAKE_INSTALL_PREFIX="$PWD/install"
       - name: Compile
-        run: cmake --build build --parallel 2
+        run: |
+          ccache --max-size=2G
+          cmake --build build --parallel 2
+          ccache --show-stats
       - name: Install and check CLI
         run: |
           cmake --install build
