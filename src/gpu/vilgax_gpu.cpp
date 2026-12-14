@@ -1,5 +1,6 @@
 #include "vilgax_gpu.h"
 #include <array>
+#include <chrono>
 #include <filesystem>
 #include <rex/cvar.h>
 #include <rex/filesystem.h>
@@ -139,12 +140,22 @@ class Processor final : public g::CommandProcessor {
     if (failed_.contains(key)) return nullptr;
     auto entry = std::make_unique<x::EntradaShader>();
     std::string error;
+    const auto started = std::chrono::steady_clock::now();
     if (!halo3::TraducirMicrocodigo(vertex, words, interpolators, pixel_position, *entry, error)) {
       REXLOG_ERROR("Vilgax GPU: Xenos translation failed, vertex={} words={} reason={}", vertex, words.size(), error);
       failed_.insert(std::move(key));
       return nullptr;
     }
     entry->numero = static_cast<uint32_t>(translated_.size());
+    const double elapsed_ms = std::chrono::duration<double, std::milli>(
+        std::chrono::steady_clock::now() - started).count();
+    if (elapsed_ms >= 20.0) {
+      REXLOG_WARN("Vilgax GPU: slow Xenos translation shader={} vertex={} words={} ms={:.1f}",
+                  entry->numero, vertex, words.size(), elapsed_ms);
+    }
+    // The upstream translator provides this opt-in exporter, but the Vilgax
+    // adapter did not invoke it. Keep shader IDs aligned with draw diagnostics.
+    halo3::VolcarShader(vertex, entry->numero, words, entry->glsl);
     REXLOG_INFO("Vilgax GPU: translated guest shader {} vertex={} GLSL bytes={}", entry->numero, vertex, entry->glsl.size());
     return translated_.emplace(std::move(key), std::move(entry)).first->second.get();
   }
