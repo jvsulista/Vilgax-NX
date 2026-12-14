@@ -23,6 +23,7 @@ def main():
 #ifdef __SWITCH__
 #include "gpu/vilgax_gpu.h"
 #include <rex/runtime.h>
+#include <rex/filesystem.h>
 #endif"""
     if hook not in s:
         if s.count("// void OnPreSetup(rex::RuntimeConfig& config) override {}") != 1:
@@ -32,12 +33,23 @@ def main():
         if s.count("#include <rex/rex_app.h>") != 1:
             p.error("Unexpected app header layout")
         s = s.replace("#include <rex/rex_app.h>", includes)
+    paths_hook = """#ifdef __SWITCH__
+  void OnConfigurePaths(rex::PathConfig& paths) override {
+    if (paths.game_data_root.empty())
+      paths.game_data_root = rex::filesystem::GetExecutableFolder() / "game_root";
+  }
+#endif"""
+    if paths_hook not in s:
+        old = "// void OnConfigurePaths(rex::PathConfig& paths) override {}"
+        if s.count(old) != 1:
+            p.error("Unexpected path hook; merge manually")
+        s = s.replace(old, paths_hook)
     block = """
 if(REXGLUE_PLATFORM_SWITCH AND REXGLUE_SWITCH_DEKO3D)
     include(cmake/vilgax_gpu.cmake)
     vilgax_add_gpu(vilgaxnx "${CMAKE_CURRENT_SOURCE_DIR}/src/gpu")
     rexglue_switch_add_nro(vilgaxnx
-        NAME "Vilgax-NX" AUTHOR "JV" VERSION "0.18.0")
+        NAME "Vilgax-NX (Experimental)" AUTHOR "JV" VERSION "0.19.0")
 endif()
 """
     if block not in c:
