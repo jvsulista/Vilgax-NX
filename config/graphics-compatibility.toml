@@ -1,0 +1,11 @@
+# V0.90 hardware: black strip persists; root cause not yet verified.
+# Keep low-overhead logging and disable only the selected render-target shortcuts.
+log_level = "warn"
+log_file = "sdmc:/switch/Vilgax-NX/logs/vilgax_boot.log"
+log_async = false
+log_flush_interval = 1
+nfsmw_dk_borrar_area_util = false
+nfsmw_dk_borrado_color_aplazado = false
+nfsmw_nativo_frontal_perezoso = false
+# Diagnostic A/B profile, not a confirmed fix. May reduce GPU performance.
+# Restore performance.toml if unchanged; capture normal gameplay and current stderr.
