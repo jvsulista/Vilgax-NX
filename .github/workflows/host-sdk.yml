@@ -14,7 +14,7 @@ jobs:
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang-18 lld-18 ninja-build cmake pkg-config libvulkan-dev libx11-dev libxcb1-dev libx11-xcb-dev libxrandr-dev libxcursor-dev libxi-dev libxinerama-dev libwayland-dev libxkbcommon-dev libasound2-dev libpulse-dev libudev-dev libgl1-mesa-dev libegl1-mesa-dev libdbus-1-dev libdrm-dev zlib1g-dev libssl-dev
+          sudo apt-get install -y clang-18 lld-18 ninja-build cmake pkg-config libvulkan-dev libx11-dev libxcb1-dev libx11-xcb-dev libxrandr-dev libxcursor-dev libxi-dev libxinerama-dev libwayland-dev libxkbcommon-dev libasound2-dev libpulse-dev libudev-dev libgl1-mesa-dev libegl1-mesa-dev libdbus-1-dev libdrm-dev zlib1g-dev libssl-dev libxss-dev libxtst-dev libxfixes-dev libxrender-dev libxext-dev libxxf86vm-dev libdecor-0-dev libpipewire-0.3-dev libjack-jackd2-dev libsndio-dev libibus-1.0-dev libusb-1.0-0-dev
       - name: Checkout Switch SDK
         run: |
           git clone --branch switch --recursive https://github.com/nx-mod/rexglue-sdk-nx.git sdk
