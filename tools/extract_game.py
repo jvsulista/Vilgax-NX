@@ -41,6 +41,9 @@ def extract(folder, output):
     count = 0
     while pending:
         dest,sector,length = pending.pop()
+        if length == 0:
+            dest.mkdir(parents=True,exist_ok=False)
+            continue
         if (sector,length) in seen:
             raise ValueError('Repeated directory')
         seen.add((sector,length))
