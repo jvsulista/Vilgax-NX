@@ -1,0 +1,8 @@
+# User reports V0.92 did not fix black strip; use known working V0.90 binary.
+# Temporary visualization only, not a release fix.
+log_level = "warn"
+log_file = "sdmc:/switch/Vilgax-NX/logs/vilgax_boot.log"
+log_async = false
+log_flush_interval = 1
+deko_ver_resueltas = "0EC80000,0EE60000"
+# Addresses observed at frame 1200 in user stderr. SDK destinos.cpp cycles frontbuffer and resolved surfaces every 4 seconds; missing surfaces fall back to normal output. Capture at least 12 seconds and correlate [ver] lines in stderr. Restore performance profile afterwards.
