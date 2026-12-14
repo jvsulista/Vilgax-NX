@@ -1,0 +1,103 @@
+#include "vilgax_gpu.h"
+#include <array>
+#include <bit>
+#include <map>
+#include <vector>
+#include <rex/graphics/graphics_system.h>
+#include <rex/graphics/command_processor.h>
+#include <rex/graphics/pipeline/shader/shader.h>
+#include <rex/ui/deko3d/presentador.h>
+#include <rex/x360/deko/render.h>
+#include <rex/x360/decodificador.h>
+#include <rex/logging.h>
+
+namespace vilgax {
+namespace g = rex::graphics;
+namespace x = rex::x360;
+class Processor final : public g::CommandProcessor {
+ public:
+  Processor(g::GraphicsSystem* gs, rex::system::KernelState* ks, ShaderResolver resolver)
+      : CommandProcessor(gs, ks), resolver_(std::move(resolver)) {}
+ protected:
+  bool SetupContext() override {
+    auto* provider = static_cast<rex::deko3d::ProveedorDeko3d*>(graphics_system_->provider());
+    if (!provider) return false;
+    renderer_ = std::make_unique<x::RenderDk>(*provider, memory_);
+    REXLOG_INFO("Vilgax GPU: native deko3d command processor initialized");
+    return true;
+  }
+  void ShutdownContext() override { renderer_.reset(); shaders_.clear(); }
+  g::Shader* LoadShader(g::xenos::ShaderType type, uint32_t, const uint32_t* raw, uint32_t count) override {
+    if (!raw || !count || count > 65535) return nullptr;
+    if (type != g::xenos::ShaderType::kVertex && type != g::xenos::ShaderType::kPixel) return nullptr;
+    std::vector<uint32_t> key; key.reserve(size_t(count)+1);
+    key.push_back(uint32_t(type));
+    uint64_t hash = 14695981039346656037ull;
+    for (uint32_t i=0; i<count; ++i) {
+      const uint32_t word = std::byteswap(raw[i]);
+      key.push_back(word); hash = (hash ^ word)*1099511628211ull;
+    }
+    auto found = shaders_.find(key);
+    if (found == shaders_.end()) {
+      auto shader = std::make_unique<g::Shader>(type, hash, raw, count);
+      found = shaders_.emplace(std::move(key), std::move(shader)).first;
+      REXLOG_INFO("Vilgax GPU: guest shader type={} words={} hash={:016X}", uint32_t(type), count, hash);
+    }
+    if (type == g::xenos::ShaderType::kVertex) ++vs_generation_;
+    return found->second.get();
+  }
+  bool IssueDraw(g::xenos::PrimitiveType, uint32_t, IndexBufferInfo*, bool) override {
+    if (!renderer_) return false;
+    if (x::EsCopia(register_file_->values)) return IssueCopy();
+    auto* vs = active_vertex_shader(); auto* ps = active_pixel_shader();
+    if (!vs || !resolver_) return MissingShader();
+    const auto* ve = resolver_(true, vs->ucode_data());
+    const auto* pe = ps ? resolver_(false, ps->ucode_data()) : nullptr;
+    if (!ve || (ps && !pe)) return MissingShader();
+    x::PeticionDibujo draw;
+    draw.registros = register_file_->values; draw.vs = ve; draw.ps = pe;
+    draw.vs_microcodigo = vs->ucode_data();
+    draw.generacion_vs = vs_generation_;
+    // Conservative generation counts: recompute rather than reuse stale state.
+    draw.generacion_constantes_vs = draw.generacion_constantes_ps =
+        draw.generacion_fetch = draw.generacion_encuadre = ++draw_generation_;
+    return renderer_->Dibujar(draw);
+  }
+  bool IssueCopy() override {
+    return renderer_ && renderer_->Copiar(x::LeerRegistrosCopia(register_file_->values));
+  }
+ public:
+  void IssueSwap(uint32_t, uint32_t width, uint32_t height) override {
+    if (renderer_ && graphics_system_->presenter()) {
+      if (!renderer_->Presentar(graphics_system_->presenter(), x::LeerTexturaSwap(register_file_->values), width, height)) {
+        if (!reported_swap_) { REXLOG_WARN("Vilgax GPU: no resolved swap texture yet"); reported_swap_=true; }
+      }
+    }
+  }
+ private:
+  bool MissingShader() {
+    if (!reported_shader_) { REXLOG_ERROR("Vilgax GPU: untranslated guest shader; draw rejected"); reported_shader_=true; }
+    return false;
+  }
+  ShaderResolver resolver_;
+  std::unique_ptr<x::RenderDk> renderer_;
+  std::map<std::vector<uint32_t>, std::unique_ptr<g::Shader>> shaders_;
+  uint64_t vs_generation_=0, draw_generation_=0;
+  bool reported_shader_=false, reported_swap_=false;
+};
+class Graphics final : public g::GraphicsSystem {
+ public:
+  explicit Graphics(ShaderResolver resolver) : resolver_(std::move(resolver)) {}
+  std::string name() const override { return "Vilgax deko3d"; }
+ protected:
+  void CreateProvider(bool) override { provider_ = rex::deko3d::ProveedorDeko3d::Crear(); }
+  std::unique_ptr<g::CommandProcessor> CreateCommandProcessor() override {
+    return std::make_unique<Processor>(this, kernel_state(), resolver_);
+  }
+ private:
+  ShaderResolver resolver_;
+};
+std::unique_ptr<rex::system::IGraphicsSystem> CreateGpu(ShaderResolver resolver) {
+  return std::make_unique<Graphics>(std::move(resolver));
+}
+}
