@@ -61,9 +61,19 @@ jobs:
         run: |
           runtime="$(find sdk/out -name librexruntime.a -print -quit)"
           test -n "$runtime"
+          libdir="$(dirname "$runtime")"
+          for lib in rexruntime aes128 mspack o1heap libavcodec libavutil spdlog fmt xxhash; do
+            test -s "$libdir/lib$lib.a" || { echo "Missing archive: lib$lib.a"; exit 1; }
+          done
           tar -czf switch-runtime.tar.gz "$runtime" sdk-revision.txt
+          tar -czf switch-link-libraries.tar.gz "$libdir" sdk-revision.txt
       - uses: actions/upload-artifact@v4
         with:
           name: switch-runtime-arm64
           path: switch-runtime.tar.gz
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: switch-link-libraries
+          path: switch-link-libraries.tar.gz
           retention-days: 7
