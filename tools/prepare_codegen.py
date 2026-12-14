@@ -44,7 +44,14 @@ def main():
     if len(manifests) != 1:
         print("Expected exactly one generated manifest", file=sys.stderr)
         return 2
-    rc = run([exe, "codegen", str(manifests[0])], project / "codegen.log", project)
+    hints = pathlib.Path(__file__).resolve().parents[1] / "config" / "functions.toml"
+    shutil.copyfile(hints, project / "functions.toml")
+    manifest = manifests[0]
+    original = manifest.read_text(encoding="utf-8")
+    if original.count("includes = []") != 1:
+        p.error("Unexpected SDK manifest layout; review before applying entry hints")
+    manifest.write_text(original.replace("includes = []", 'includes = ["functions.toml"]'), encoding="utf-8")
+    rc = run([exe, "codegen", str(manifest)], project / "codegen.log", project)
     if rc:
         return rc
     files = list((project / "generated").rglob("*.cpp"))
