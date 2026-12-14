@@ -52,9 +52,10 @@ jobs:
           printf '%s\n' 'cmake_minimum_required(VERSION 3.25)' 'project(vilgax_runtime LANGUAGES C CXX)' 'add_subdirectory("../sdk" rexglue-sdk)' > runtime-consumer/CMakeLists.txt
           export DEVKITPRO=/opt/devkitpro
           cmake -S runtime-consumer -B build-nx -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PWD/cmake/switch-devkitA64.cmake" -DCMAKE_BUILD_TYPE=Release -DREXGLUE_PLATFORM_SWITCH=ON -DREXGLUE_SWITCH_DEKO3D=ON -DREXGLUE_ENABLE_TRACY=OFF -DREXGLUE_BUILD_TESTS=OFF
+      # Switch newlib lacks tm_gmtoff: project toolchain disables spdlog TZ formatting.
       - name: Compile ARM64 runtime
         run: |
-          cmake --build build-nx --target rexruntime --parallel 2
+          cmake --build build-nx --target rexruntime --parallel 3
           find sdk/out -name librexruntime.a -print
       - name: Archive runtime
         run: |
