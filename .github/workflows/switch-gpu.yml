@@ -27,6 +27,12 @@ jobs:
           git -C sdk submodule update --init --recursive
           python3 sdk/tools/switch_setup.py
           git -C sdk rev-parse HEAD > sdk-revision.txt
+      - name: Checkout pinned Xenos GLSL translator
+        run: |
+          git clone --no-checkout --filter=blob:none https://github.com/nx-mod/xbox360-nx.git xenos-translator
+          git -C xenos-translator sparse-checkout set halo3/src shaders
+          git -C xenos-translator checkout f1384c619be7680feb55038a692469171b63d69c
+          git -C xenos-translator rev-parse HEAD > translator-revision.txt
       - name: Configure actual renderer and adapter
         run: |
           mkdir -p gpu-consumer
@@ -42,7 +48,7 @@ jobs:
           vilgax_add_gpu(vilgax_gpu "${CMAKE_CURRENT_SOURCE_DIR}/../src/gpu")
           CMAKE
           export DEVKITPRO=/opt/devkitpro
-          cmake -S gpu-consumer -B build-gpu -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PWD/cmake/switch-devkitA64.cmake" -DCMAKE_BUILD_TYPE=Release -DREXGLUE_PLATFORM_SWITCH=ON -DREXGLUE_SWITCH_DEKO3D=ON -DREXGLUE_ENABLE_TRACY=OFF -DREXGLUE_BUILD_TESTS=OFF
+          cmake -S gpu-consumer -B build-gpu -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PWD/cmake/switch-devkitA64.cmake" -DCMAKE_BUILD_TYPE=Release -DVILGAX_XENOS_DIR="$PWD/xenos-translator" -DREXGLUE_PLATFORM_SWITCH=ON -DREXGLUE_SWITCH_DEKO3D=ON -DREXGLUE_ENABLE_TRACY=OFF -DREXGLUE_BUILD_TESTS=OFF
       - name: Build ARM64 GPU code
         run: |
           cmake --build build-gpu --target vilgax_gpu --parallel 3
@@ -51,6 +57,12 @@ jobs:
         run: |
           find build-gpu sdk/out -type f -name '*.a' -print0 | tar --null -T - -czf vilgax-gpu-libraries.tar.gz
           tar --exclude=.git -czf deko3d-sources.tar.gz sdk/thirdparty/uam sdk/thirdparty/SPIRV-Cross sdk-revision.txt
+          tar --exclude=.git -czf vilgax-translator-source.tar.gz xenos-translator translator-revision.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vilgax-translator-source
+          path: vilgax-translator-source.tar.gz
+          retention-days: 7
       - uses: actions/upload-artifact@v4
         with:
           name: vilgax-gpu-libraries
