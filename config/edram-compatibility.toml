@@ -1,0 +1,11 @@
+# V0.90 compatibility experiment. V0.91 did not fix the black region.
+# Title screenshot shows logo over black background: not a global display crop.
+log_level = "warn"
+log_file = "sdmc:/switch/Vilgax-NX/logs/vilgax_boot.log"
+log_async = false
+log_flush_interval = 1
+deko_edram_baldosas = true
+nfsmw_dk_diag_combinaciones = true
+nfsmw_dk_perfil_gpu_s = 0
+# Tile ownership reconstruction may cost performance. Not a verified fix.
+# Restore original performance config if unchanged; collect fresh rex_stderr.log.
