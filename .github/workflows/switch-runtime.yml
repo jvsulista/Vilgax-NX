@@ -12,6 +12,7 @@ jobs:
     container: devkitpro/devkita64:latest
     timeout-minutes: 60
     steps:
+      - uses: actions/checkout@v4
       - name: Install host tools
         run: |
           apt-get update
@@ -32,7 +33,7 @@ jobs:
           /opt/devkitpro/devkitA64/bin/aarch64-none-elf-readelf -h /tmp/vilgax-arm64.o
       - name: Export local cross-compiler and source SDK (public dependencies only)
         run: |
-          tar -czf devkita64-local.tar.gz -C /opt/devkitpro devkitA64 libnx
+          tar -czf devkita64-local.tar.gz -C /opt/devkitpro devkitA64 libnx tools
           tar --exclude=.git -czf rexglue-nx-source.tar.gz sdk sdk-revision.txt
       - uses: actions/upload-artifact@v4
         with:
@@ -46,9 +47,11 @@ jobs:
           retention-days: 7
       - name: Configure Switch runtime
         run: |
-          toolchain="$(find "$PWD/sdk" -name switch-devkitA64.cmake -print -quit)"
-          test -n "$toolchain"
-          cmake -S sdk -B build-nx -G Ninja -DCMAKE_TOOLCHAIN_FILE="$toolchain" -DCMAKE_BUILD_TYPE=Release -DREXGLUE_PLATFORM_SWITCH=ON -DREXGLUE_SWITCH_DEKO3D=ON -DREXGLUE_ENABLE_TRACY=OFF -DREXGLUE_BUILD_TESTS=OFF
+          python3 sdk/tools/switch_setup.py
+          mkdir -p runtime-consumer
+          printf '%s\n' 'cmake_minimum_required(VERSION 3.25)' 'project(vilgax_runtime LANGUAGES C CXX)' 'add_subdirectory("../sdk" rexglue-sdk)' > runtime-consumer/CMakeLists.txt
+          export DEVKITPRO=/opt/devkitpro
+          cmake -S runtime-consumer -B build-nx -G Ninja -DCMAKE_TOOLCHAIN_FILE="$PWD/cmake/switch-devkitA64.cmake" -DCMAKE_BUILD_TYPE=Release -DREXGLUE_PLATFORM_SWITCH=ON -DREXGLUE_SWITCH_DEKO3D=ON -DREXGLUE_ENABLE_TRACY=OFF -DREXGLUE_BUILD_TESTS=OFF
       - name: Compile ARM64 runtime
         run: |
           cmake --build build-nx --target rexruntime --parallel 2
