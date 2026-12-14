@@ -56,3 +56,6 @@
 
 # V0.29: fatal indirect call after title assets load, reproduced at 09:12 and 09:18.
 [functions."0x82397F90"]
+
+# V0.30 title screen: repeated fatal virtual dispatch at 09:29 and 09:30.
+[functions."0x8223BF80"]
