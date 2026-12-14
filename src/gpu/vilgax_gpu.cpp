@@ -1,5 +1,9 @@
 #include "vilgax_gpu.h"
 #include <array>
+#include <filesystem>
+#include <rex/cvar.h>
+#include <rex/filesystem.h>
+#include <rex/x360/render_hooks.h>
 #include <bit>
 #include <map>
 #include <vector>
@@ -15,6 +19,11 @@
 #include <rex/x360/deko/render.h>
 #include <rex/x360/decodificador.h>
 #include <rex/logging.h>
+
+// Opt-in, one-frame capture. Never replace the normal presented image.
+REXCVAR_DEFINE_INT32(vilgax_capture_frame, 0, "Vilgax",
+                    "Request an intermediate-surface dump after this many swaps (0 = disabled)")
+    .lifecycle(rex::cvar::Lifecycle::kInitOnly);
 
 namespace vilgax {
 namespace g = rex::graphics;
@@ -79,6 +88,18 @@ class Processor final : public g::CommandProcessor {
  public:
   void IssueSwap(uint32_t, uint32_t width, uint32_t height) override {
     if (renderer_ && graphics_system_->presenter()) {
+      ++swap_count_;
+      const int32_t capture_frame = REXCVAR_GET(vilgax_capture_frame);
+      if (capture_frame > 0 && swap_count_ == static_cast<uint64_t>(capture_frame)) {
+        std::error_code ec;
+        std::filesystem::create_directories(rex::filesystem::GetExecutableFolder() / "capturas", ec);
+        if (!ec) {
+          x::g_volcar_dibujos_captura.store(1, std::memory_order_relaxed);
+          REXLOG_WARN("Vilgax GPU: requesting one-frame surface capture after swap {}", swap_count_);
+        } else {
+          REXLOG_ERROR("Vilgax GPU: capture directory creation failed: {}", ec.message());
+        }
+      }
       if (!renderer_->Presentar(graphics_system_->presenter(), x::LeerTexturaSwap(register_file_->values), width, height)) {
         if (!reported_swap_) { REXLOG_WARN("Vilgax GPU: no resolved swap texture yet"); reported_swap_=true; }
       }
@@ -112,7 +133,7 @@ class Processor final : public g::CommandProcessor {
   std::set<TranslationKey> failed_;
   std::unique_ptr<x::RenderDk> renderer_;
   std::map<std::vector<uint32_t>, std::unique_ptr<g::Shader>> shaders_;
-  uint64_t vs_generation_=0, draw_generation_=0;
+  uint64_t vs_generation_=0, draw_generation_=0, swap_count_=0;
   bool reported_shader_=false, reported_swap_=false;
 };
 class Graphics final : public g::GraphicsSystem {
