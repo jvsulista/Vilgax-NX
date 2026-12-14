@@ -32,9 +32,9 @@ def main():
     sources = sorted((project / "generated/default").glob("vilgaxnx_*.cpp"))
     if len(sources) != 119 or not (project / "generated/default/sources.cmake").is_file():
         p.error("Expected the complete 119-unit v0.07 generated source tree")
-    candidates = list(sdk.rglob("switch-devkitA64.cmake"))
-    if len(candidates) != 1:
-        p.error("Expected exactly one SDK Switch toolchain file")
+    toolchain = pathlib.Path(__file__).resolve().parents[1] / "cmake/switch-devkitA64.cmake"
+    if not toolchain.is_file():
+        p.error("Vilgax-NX toolchain file is missing")
     devkit = a.devkitpro.resolve()
     compiler = devkit / "devkitA64/bin/aarch64-none-elf-g++"
     if not compiler.is_file():
@@ -42,7 +42,7 @@ def main():
     env = dict(os.environ, DEVKITPRO=str(devkit), DEVKITA64=str(devkit/"devkitA64"))
     build.mkdir(parents=True, exist_ok=True)
     configure = ["cmake", "-S", str(project), "-B", str(build), "-G", "Ninja",
-                 "-DCMAKE_TOOLCHAIN_FILE="+str(candidates[0]),
+                 "-DCMAKE_TOOLCHAIN_FILE="+str(toolchain),
                  "-DREXSDK_DIR="+str(sdk), "-DCMAKE_BUILD_TYPE=Release",
                  "-DREXGLUE_PLATFORM_SWITCH=ON", "-DREXGLUE_SWITCH_DEKO3D=ON",
                  "-DREXGLUE_ENABLE_TRACY=OFF", "-DREXGLUE_BUILD_TESTS=OFF",
