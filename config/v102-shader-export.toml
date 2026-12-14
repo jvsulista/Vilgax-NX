@@ -1,0 +1,21 @@
+# V1.01 - performance test. Preserve rendering and crash reporting.
+log_level = "warn"
+log_file = "sdmc:/switch/Vilgax-NX/logs/vilgax_boot.log"
+log_async = false
+log_flush_interval = 1
+nfsmw_dk_perfil_gpu_s = 0
+# Exact-range read cache: original 64 MiB cap, smaller repeated reads.
+nfsmw_io_cache_mb = 0
+nfsmw_io_rangos_mb = 64
+nfsmw_io_rangos_min_kb = 16
+nfsmw_io_rangos_min_mb = 0
+# Still report longer I/O stalls.
+nfsmw_io_aviso_ms = 20
+
+# Temporary diagnostic: log each new shader/blend/texture combination to rex_stderr.log.
+# Keep normal display, no surface substitution; use briefly and restore V1.01 profile afterwards.
+nfsmw_dk_diag_combinaciones = true
+
+# Requires rebuilt adapter with VolcarShader call (commit e86caf8).
+# Use only for a brief diagnostic, not for FPS measurements.
+halo3_volcar_shaders = true
