@@ -1,0 +1,13 @@
+# Build 445007F1 / 0EF8DB5B, SHA-256 verified by tools/verify_xex.py.
+# These entry hints resolve static analysis errors in SDK 678f3ff.
+# Runtime semantics still require validation; no instructions are patched.
+[functions."0x8250A098"]
+[functions."0x823BDEA8"]
+[functions."0x823BDD90"]
+[functions."0x823A1D9C"]
+[functions."0x8221D0F0"]
+[functions."0x821B1C48"]
+[functions."0x824F0970"]
+[functions."0x821B1A98"]
+[functions."0x821B1C18"]
+[functions."0x821B1C78"]
