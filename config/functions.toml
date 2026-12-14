@@ -20,3 +20,27 @@
 
 # V0.26 hardware boot: missing wrapper observed after frame 48.
 [functions."0x823A4738"]
+
+# V0.27 hardware fatal, followed by 21 verified rdata-referenced r3 adjustor thunks.
+[functions."0x822FF860"]
+[functions."0x824F4088"]
+[functions."0x824F4090"]
+[functions."0x824F4098"]
+[functions."0x824F40A8"]
+[functions."0x824F40B0"]
+[functions."0x824F40B8"]
+[functions."0x824F8D30"]
+[functions."0x824F8D38"]
+[functions."0x824F8D40"]
+[functions."0x824F8D50"]
+[functions."0x824F8D58"]
+[functions."0x824F8D60"]
+[functions."0x824F8FD0"]
+[functions."0x824F8FD8"]
+[functions."0x824F8FE0"]
+[functions."0x824F8FF0"]
+[functions."0x824F8FF8"]
+[functions."0x824FA4B0"]
+[functions."0x824FB2B8"]
+[functions."0x824FB7A0"]
+[functions."0x824FE2D8"]
