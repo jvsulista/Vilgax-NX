@@ -1,8 +1,8 @@
 # Vilgax-NX
 Experimental native Nintendo Switch recompilation of Ben 10 Alien Force: Vilgax Attacks (Xbox 360). Switch 1 / ARM64 / Horizon OS. Target 30 FPS first; 60 FPS subject to hardware profiling.
 
-## v0.01 — input verified, not playable
-The user-provided GOD archive was inspected and default.xex extracted locally. No recompiled game code or NRO exists yet.
+## v0.07 — static code generation succeeded, not playable
+The local game was fully extracted. ReXGlue host build passed CI, and the actual default.xex passed static validation with ten title-specific entry hints. Codegen exited 0, writing 241 files (119 C++ translation units and 120 headers among the generated tree). Generated game source is local only. No linked game or NRO has been produced. See [v0.07](docs/v007.md).
 
 - Title ID: 445007F1
 - Media ID: 0EF8DB5B
