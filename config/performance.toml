@@ -1,0 +1,5 @@
+# Keep warnings and fatal errors; avoid debug I/O during gameplay tests.
+log_level = "warn"
+log_file = "sdmc:/switch/Vilgax-NX/logs/vilgax_boot.log"
+log_async = false
+log_flush_interval = 1
