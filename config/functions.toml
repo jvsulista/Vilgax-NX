@@ -17,3 +17,6 @@
 
 # V0.25 hardware boot: audio initialization exposed an undiscovered adjustor thunk.
 [functions."0x8250D430"]
+
+# V0.26 hardware boot: missing wrapper observed after frame 48.
+[functions."0x823A4738"]
