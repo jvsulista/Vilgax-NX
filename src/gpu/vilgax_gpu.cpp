@@ -3,6 +3,11 @@
 #include <bit>
 #include <map>
 #include <vector>
+#include <tuple>
+#include <set>
+#include <rex/graphics/register_file.h>
+#include <rex/ui/deko3d/cache_dksh.h>
+#include "halo3_traductor.h"
 #include <rex/graphics/graphics_system.h>
 #include <rex/graphics/command_processor.h>
 #include <rex/graphics/pipeline/shader/shader.h>
@@ -22,11 +27,12 @@ class Processor final : public g::CommandProcessor {
   bool SetupContext() override {
     auto* provider = static_cast<rex::deko3d::ProveedorDeko3d*>(graphics_system_->provider());
     if (!provider) return false;
+    rex::deko3d::FijarSalCache(halo3::HuellaPreludio());
     renderer_ = std::make_unique<x::RenderDk>(*provider, memory_);
     REXLOG_INFO("Vilgax GPU: native deko3d command processor initialized");
     return true;
   }
-  void ShutdownContext() override { renderer_.reset(); shaders_.clear(); }
+  void ShutdownContext() override { renderer_.reset(); translated_.clear(); failed_.clear(); shaders_.clear(); }
   g::Shader* LoadShader(g::xenos::ShaderType type, uint32_t, const uint32_t* raw, uint32_t count) override {
     if (!raw || !count || count > 65535) return nullptr;
     if (type != g::xenos::ShaderType::kVertex && type != g::xenos::ShaderType::kPixel) return nullptr;
@@ -50,9 +56,13 @@ class Processor final : public g::CommandProcessor {
     if (!renderer_) return false;
     if (x::EsCopia(register_file_->values)) return IssueCopy();
     auto* vs = active_vertex_shader(); auto* ps = active_pixel_shader();
-    if (!vs || !resolver_) return MissingShader();
-    const auto* ve = resolver_(true, vs->ucode_data());
-    const auto* pe = ps ? resolver_(false, ps->ucode_data()) : nullptr;
+    if (!vs) return MissingShader();
+    const auto program = register_file_->Get<g::reg::SQ_PROGRAM_CNTL>();
+    const auto context = register_file_->Get<g::reg::SQ_CONTEXT_MISC>();
+    const uint32_t interpolators = program.vs_export_count + 1;
+    const uint32_t pixel_position = program.param_gen ? context.param_gen_pos : 0xFF;
+    const auto* ve = Resolve(true, vs->ucode_data(), interpolators, 0xFF);
+    const auto* pe = ps ? Resolve(false, ps->ucode_data(), interpolators, pixel_position) : nullptr;
     if (!ve || (ps && !pe)) return MissingShader();
     x::PeticionDibujo draw;
     draw.registros = register_file_->values; draw.vs = ve; draw.ps = pe;
@@ -75,11 +85,31 @@ class Processor final : public g::CommandProcessor {
     }
   }
  private:
+  using TranslationKey = std::tuple<bool, uint32_t, uint32_t, std::vector<uint32_t>>;
+  const x::EntradaShader* Resolve(bool vertex, std::span<const uint32_t> words,
+                                uint32_t interpolators, uint32_t pixel_position) {
+    if (resolver_) return resolver_(vertex, words);
+    TranslationKey key{vertex, interpolators, pixel_position, {words.begin(), words.end()}};
+    if (auto it = translated_.find(key); it != translated_.end()) return it->second.get();
+    if (failed_.contains(key)) return nullptr;
+    auto entry = std::make_unique<x::EntradaShader>();
+    std::string error;
+    if (!halo3::TraducirMicrocodigo(vertex, words, interpolators, pixel_position, *entry, error)) {
+      REXLOG_ERROR("Vilgax GPU: Xenos translation failed, vertex={} words={} reason={}", vertex, words.size(), error);
+      failed_.insert(std::move(key));
+      return nullptr;
+    }
+    entry->numero = static_cast<uint32_t>(translated_.size());
+    REXLOG_INFO("Vilgax GPU: translated guest shader {} vertex={} GLSL bytes={}", entry->numero, vertex, entry->glsl.size());
+    return translated_.emplace(std::move(key), std::move(entry)).first->second.get();
+  }
   bool MissingShader() {
     if (!reported_shader_) { REXLOG_ERROR("Vilgax GPU: untranslated guest shader; draw rejected"); reported_shader_=true; }
     return false;
   }
   ShaderResolver resolver_;
+  std::map<TranslationKey, std::unique_ptr<x::EntradaShader>> translated_;
+  std::set<TranslationKey> failed_;
   std::unique_ptr<x::RenderDk> renderer_;
   std::map<std::vector<uint32_t>, std::unique_ptr<g::Shader>> shaders_;
   uint64_t vs_generation_=0, draw_generation_=0;
