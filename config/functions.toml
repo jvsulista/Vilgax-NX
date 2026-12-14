@@ -14,3 +14,6 @@
 
 # Hardware boot logs: indirect comparator missing from static discovery.
 [functions."0x82676998"]
+
+# V0.25 hardware boot: audio initialization exposed an undiscovered adjustor thunk.
+[functions."0x8250D430"]
