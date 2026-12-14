@@ -44,3 +44,12 @@
 [functions."0x824FB2B8"]
 [functions."0x824FB7A0"]
 [functions."0x824FE2D8"]
+
+# V0.28 intro crash and six verified data-referenced short wrappers.
+[functions."0x824F96C8"]
+[functions."0x82544AC0"]
+[functions."0x82544AE0"]
+[functions."0x82544B00"]
+[functions."0x8254BE08"]
+[functions."0x82480AF0"]
+[functions."0x824813A0"]
