@@ -1,8 +1,13 @@
-# V1.0 hardware: stutter when enemies appear and an additional crash.
-# Isolated, reversible performance test; does not change rendering or fix the unknown crash.
+# V1.01 - performance test. Preserve rendering and crash reporting.
 log_level = "warn"
 log_file = "sdmc:/switch/Vilgax-NX/logs/vilgax_boot.log"
 log_async = false
 log_flush_interval = 1
-# Pinned SDK defaults to per-draw GPU profiling every 20 seconds. Disable for normal play.
 nfsmw_dk_perfil_gpu_s = 0
+# Exact-range read cache: original 64 MiB cap, smaller repeated reads.
+nfsmw_io_cache_mb = 0
+nfsmw_io_rangos_mb = 64
+nfsmw_io_rangos_min_kb = 16
+nfsmw_io_rangos_min_mb = 0
+# Still report longer I/O stalls.
+nfsmw_io_aviso_ms = 20
