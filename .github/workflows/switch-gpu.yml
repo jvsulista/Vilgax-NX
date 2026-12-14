@@ -6,6 +6,7 @@ on:
       - '.github/workflows/switch-gpu.yml'
       - 'src/gpu/**'
       - 'cmake/vilgax_gpu.cmake'
+      - 'tools/apply_sdk_compat.py'
 permissions:
   contents: read
 jobs:
@@ -27,6 +28,12 @@ jobs:
           git -C sdk submodule update --init --recursive
           python3 sdk/tools/switch_setup.py
           git -C sdk rev-parse HEAD > sdk-revision.txt
+      - name: Apply and verify Vilgax SDK compatibility
+        run: |
+          python3 tools/apply_sdk_compat.py --sdk sdk
+          python3 tools/apply_sdk_compat.py --sdk sdk
+          git -C sdk diff --check
+          git -C sdk diff -- src/x360/deko/destinos.cpp > vilgax-sdk-compat.patch
       - name: Checkout pinned Xenos GLSL translator
         run: |
           git clone --no-checkout --filter=blob:none https://github.com/nx-mod/xbox360-nx.git xenos-translator
@@ -56,7 +63,7 @@ jobs:
       - name: Archive public GPU dependencies
         run: |
           find build-gpu sdk/out -type f -name '*.a' -print0 | tar --null -T - -czf vilgax-gpu-libraries.tar.gz
-          tar --exclude=.git -czf deko3d-sources.tar.gz sdk/thirdparty/uam sdk/thirdparty/SPIRV-Cross sdk-revision.txt
+          tar --exclude=.git -czf deko3d-sources.tar.gz sdk/thirdparty/uam sdk/thirdparty/SPIRV-Cross sdk-revision.txt vilgax-sdk-compat.patch
           tar --exclude=.git -czf vilgax-translator-source.tar.gz xenos-translator translator-revision.txt
       - uses: actions/upload-artifact@v4
         with:
