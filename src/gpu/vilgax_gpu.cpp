@@ -41,7 +41,11 @@ class Processor final : public g::CommandProcessor {
     REXLOG_INFO("Vilgax GPU: native deko3d command processor initialized");
     return true;
   }
-  void ShutdownContext() override { renderer_.reset(); translated_.clear(); failed_.clear(); shaders_.clear(); }
+  void ShutdownContext() override {
+    renderer_.reset();
+    last_vertex_ = {}; last_pixel_ = {};
+    translated_.clear(); failed_.clear(); shaders_.clear();
+  }
   g::Shader* LoadShader(g::xenos::ShaderType type, uint32_t, const uint32_t* raw, uint32_t count) override {
     if (!raw || !count || count > 65535) return nullptr;
     if (type != g::xenos::ShaderType::kVertex && type != g::xenos::ShaderType::kPixel) return nullptr;
@@ -70,8 +74,8 @@ class Processor final : public g::CommandProcessor {
     const auto context = register_file_->Get<g::reg::SQ_CONTEXT_MISC>();
     const uint32_t interpolators = program.vs_export_count + 1;
     const uint32_t pixel_position = program.param_gen ? context.param_gen_pos : 0xFF;
-    const auto* ve = Resolve(true, vs->ucode_data(), interpolators, 0xFF);
-    const auto* pe = ps ? Resolve(false, ps->ucode_data(), interpolators, pixel_position) : nullptr;
+    const auto* ve = ResolveShader(true, vs, interpolators, 0xFF);
+    const auto* pe = ps ? ResolveShader(false, ps, interpolators, pixel_position) : nullptr;
     if (!ve || (ps && !pe)) return MissingShader();
     x::PeticionDibujo draw;
     draw.registros = register_file_->values; draw.vs = ve; draw.ps = pe;
@@ -106,6 +110,26 @@ class Processor final : public g::CommandProcessor {
     }
   }
  private:
+  // Shader objects are owned by shaders_ and remain stable until ShutdownContext.
+  // Keep the complete microcode key on misses; avoid allocating and comparing it
+  // on consecutive draws of the same immutable shader and translation parameters.
+  struct RecentTranslation {
+    const g::Shader* shader = nullptr;
+    uint32_t interpolators = 0, pixel_position = 0;
+    const x::EntradaShader* result = nullptr;
+  };
+  const x::EntradaShader* ResolveShader(bool vertex, const g::Shader* shader,
+                                      uint32_t interpolators, uint32_t pixel_position) {
+    // The external resolver may have its own lifetime and invalidation policy.
+    if (resolver_) return resolver_(vertex, shader->ucode_data());
+    auto& recent = vertex ? last_vertex_ : last_pixel_;
+    if (recent.shader == shader && recent.interpolators == interpolators &&
+        recent.pixel_position == pixel_position) return recent.result;
+    const auto* result = Resolve(vertex, shader->ucode_data(), interpolators, pixel_position);
+    recent = {shader, interpolators, pixel_position, result};
+    return result;
+  }
+  RecentTranslation last_vertex_, last_pixel_;
   using TranslationKey = std::tuple<bool, uint32_t, uint32_t, std::vector<uint32_t>>;
   const x::EntradaShader* Resolve(bool vertex, std::span<const uint32_t> words,
                                 uint32_t interpolators, uint32_t pixel_position) {
